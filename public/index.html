@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bulsa — Personal Expense and Allowance Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- First-open Wallet Setup Screen (shown when meta.onboarded is false) -->
+  <section id="view-onboarding" class="onboarding-shell" hidden aria-label="Wallet setup">
+    <div class="onboarding-sheet settle">
+      <header class="onboarding-head">
+        <div class="brand-lockup">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect x="4" y="4" width="28" height="28" stroke="#141B29" stroke-width="2"></rect>
+            <line x1="4" y1="12" x2="32" y2="12" stroke="#141B29" stroke-width="1.5"></line>
+            <line x1="9" y1="19" x2="27" y2="19" stroke="#9B1D46" stroke-width="2"></line>
+            <line x1="9" y1="25" x2="20" y2="25" stroke="#556074" stroke-width="1.5"></line>
+          </svg>
+          <div>
+            <span class="brand-wordmark">Bulsa</span>
+            <span class="brand-sub">Personal expense ledger</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="onboardSampleBtn">Explore with sample week</button>
+      </header>
+
+      <div class="onboarding-intro">
+        <h1>Which wallets do you use</h1>
+        <p>Select the wallets and digital banks you spend from so each balance and transfer stays accurate from day one.</p>
+      </div>
+
+      <div class="onboarding-block">
+        <div class="block-head">
+          <h2>Choose your accounts</h2>
+          <span class="block-meta" id="onboardSelectedCount">5 selected</span>
+        </div>
+        <div class="wallet-picker-grid" id="onboardPickerGrid"></div>
+
+        <form id="onboardCustomForm" class="custom-wallet-bar" autocomplete="off">
+          <label for="onboardCustomInput" class="sr-only">Add another wallet</label>
+          <input id="onboardCustomInput" type="text" placeholder="Add another wallet (for example RCBC, Komo, Petty cash)">
+          <button type="submit" class="btn btn-outline btn-sm">Add wallet</button>
+        </form>
+      </div>
+
+      <div class="onboarding-block" id="onboardBalancesBlock">
+        <div class="block-head">
+          <h2>Starting balances (optional)</h2>
+          <span class="block-meta">Leave blank to start at ₱0.00</span>
+        </div>
+        <div class="starting-balances-grid" id="onboardBalancesGrid"></div>
+      </div>
+
+      <div class="onboarding-block">
+        <div class="block-head">
+          <h2>Optional budget caps</h2>
+          <span class="block-meta">Leave all blank to track spending only</span>
+        </div>
+        <div class="onboard-budget-grid">
+          <label class="field">
+            <span>Current budget pool (₱)</span>
+            <input type="number" id="onboardCurrentCap" class="money-field" min="0" step="0.01" placeholder="Optional">
+          </label>
+          <label class="field">
+            <span>Daily cap (₱)</span>
+            <input type="number" id="onboardDailyCap" class="money-field" min="0" step="0.01" placeholder="Optional">
+          </label>
+          <label class="field">
+            <span>Weekly cap (₱)</span>
+            <input type="number" id="onboardWeeklyCap" class="money-field" min="0" step="0.01" placeholder="Optional">
+          </label>
+          <label class="field">
+            <span>Monthly cap (₱)</span>
+            <input type="number" id="onboardMonthlyCap" class="money-field" min="0" step="0.01" placeholder="Optional">
+          </label>
+        </div>
+      </div>
+
+      <footer class="onboarding-actions">
+        <p class="onboarding-note" id="onboardError" aria-live="polite"></p>
+        <div class="action-pair">
+          <button type="button" class="btn btn-outline" id="onboardSkipBalancesBtn">Skip balances and start</button>
+          <button type="button" class="btn btn-accent" id="onboardFinishBtn">Start tracking</button>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- Main Workspace Chrome (shown when meta.onboarded is true) -->
+  <div id="appShell" hidden>
+    <header class="masthead">
+      <div class="masthead-inner">
+        <a href="#view-today" class="brand-lockup brand-link" data-nav="today">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect x="4" y="4" width="28" height="28" stroke="#141B29" stroke-width="2"></rect>
+            <line x1="4" y1="12" x2="32" y2="12" stroke="#141B29" stroke-width="1.5"></line>
+            <line x1="9" y1="19" x2="27" y2="19" stroke="#9B1D46" stroke-width="2"></line>
+            <line x1="9" y1="25" x2="20" y2="25" stroke="#556074" stroke-width="1.5"></line>
+          </svg>
+          <span class="brand-wordmark">Bulsa</span>
+        </a>
+
+        <nav class="top-nav" aria-label="Primary navigation">
+          <a href="#view-today" class="nav-tab" data-nav="today" aria-current="page">Today</a>
+          <a href="#view-ledger" class="nav-tab" data-nav="ledger">Ledger</a>
+          <a href="#view-budgets" class="nav-tab" data-nav="budgets">Budgets</a>
+          <a href="#view-splits" class="nav-tab" data-nav="splits">Splits</a>
+          <a href="#view-wallets" class="nav-tab" data-nav="wallets">Wallets</a>
+        </nav>
+
+        <div class="masthead-actions">
+          <button type="button" class="btn btn-outline btn-sm desktop-only" id="jumpSimBtn">Test a purchase</button>
+          <button type="button" class="btn btn-accent btn-sm" id="openLogFocusBtn">Log entry</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- VIEW: TODAY -->
+      <section id="view-today" class="view settle" aria-label="Today ledger sheet">
+        <div class="sheet hero-sheet">
+          <div class="hero-main">
+            <p class="date-line" id="todayDateLine">Friday, December 25, 2026</p>
+            <h1 id="heroTitle">Safe to spend today</h1>
+            <div class="hero-figure-row">
+              <div class="hero-figure" id="heroFigure">₱0.00</div>
+              <span class="state-tag" id="heroStateTag">No cap set</span>
+            </div>
+            <p class="hero-note" id="heroContext">Turn on current, daily, weekly, or monthly limits whenever you want.</p>
+            <p class="hero-note hero-note-muted" id="heroRebalance"></p>
+
+            <div class="quick-log-area" id="quickLogCard">
+              <div class="quick-log-head">
+                <span class="quick-log-label">Record an entry</span>
+                <div class="text-switch" role="group" aria-label="Entry form mode">
+                  <button type="button" data-log-mode="quick" aria-pressed="true">Quick line</button>
+                  <button type="button" data-log-mode="full" aria-pressed="false">All fields</button>
+                </div>
+              </div>
+
+              <form id="quickLogForm" autocomplete="off">
+                <div class="quick-input-row">
+                  <label for="quickInput" class="sr-only">Quick entry line</label>
+                  <input
+                    id="quickInput"
+                    type="text"
+                    placeholder="e.g. Sisig 85 gcash"
+                    aria-describedby="quickPreview"
+                  >
+                  <button type="submit" class="btn btn-accent">Log</button>
+                </div>
+                <div class="quick-samples" id="quickSamples"></div>
+                <div class="parse-strip" id="quickPreview" aria-live="polite">
+                  <span class="muted-text">Parsed details appear here as you type.</span>
+                </div>
+              </form>
+
+              <form id="fullLogForm" hidden autocomplete="off">
+                <div class="text-switch kind-switch" role="group" aria-label="Entry type">
+                  <button type="button" data-entry-kind="expense" aria-pressed="true">Expense</button>
+                  <button type="button" data-entry-kind="topup" aria-pressed="false">Top-up</button>
+                  <button type="button" data-entry-kind="transfer" aria-pressed="false">Transfer</button>
+                </div>
+                <div class="form-grid">
+                  <label class="field field-span-2">
+                    <span>Description</span>
+                    <input type="text" id="fullTitle" placeholder="What was it for?" required>
+                  </label>
+                  <label class="field">
+                    <span>Amount (₱)</span>
+                    <input type="number" id="fullAmount" class="money-field" min="0.01" step="0.01" placeholder="0.00" required>
+                  </label>
+                  <label class="field">
+                    <span id="fullWalletLabel">Paid from</span>
+                    <select id="fullWallet"></select>
+                  </label>
+                  <label class="field" id="fullToWalletField" hidden>
+                    <span>To wallet</span>
+                    <select id="fullToWallet"></select>
+                  </label>
+                  <label class="field" id="fullFeeField" hidden>
+                    <span>Transfer fee (₱)</span>
+                    <input type="number" id="fullFee" class="money-field" min="0" step="0.01" placeholder="0.00">
+                  </label>
+                  <label class="field" id="fullCategoryField">
+                    <span>Category</span>
+                    <select id="fullCategory">
+                      <option value="Food & drink">Food and drink</option>
+                      <option value="Transport">Transport</option>
+                      <option value="Bills & load">Bills and load</option>
+                      <option value="School & work">School and work</option>
+                      <option value="Essentials">Essentials</option>
+                      <option value="Personal & treats">Personal and treats</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Date</span>
+                    <input type="date" id="fullDate" required>
+                  </label>
+                  <label class="field" id="fullNecessityField">
+                    <span>Spend type</span>
+                    <select id="fullNecessity">
+                      <option value="essential">Essential</option>
+                      <option value="flexible">Flexible / treat</option>
+                    </select>
+                  </label>
+                  <label class="field" id="fullSplitWithField">
+                    <span>Split with (optional)</span>
+                    <input type="text" id="fullSplitWith" placeholder="For example Jomar Reyes">
+                  </label>
+                  <label class="field" id="fullSplitOwedField">
+                    <span>Amount owed to you (₱)</span>
+                    <input type="number" id="fullSplitOwed" class="money-field" min="0" step="0.01" placeholder="0.00">
+                  </label>
+                  <label class="field field-span-2" id="fullPoolCheckField" hidden>
+                    <span class="check-row">
+                      <input type="checkbox" id="fullAddToPool" checked>
+                      <span>Add this top-up to my current budget pool</span>
+                    </span>
+                  </label>
+                  <label class="field field-span-2">
+                    <span>Note (optional)</span>
+                    <input type="text" id="fullNote" placeholder="Near the plaza, receipt kept">
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-accent">Save entry</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <aside class="hero-accounts" aria-label="Account balances">
+            <div class="sheet-subhead">
+              <h2>Account balances</h2>
+              <button type="button" class="inline-link" id="manageWalletsLink">Manage wallets</button>
+            </div>
+            <div class="account-rows" id="accountRows"></div>
+          </aside>
+        </div>
+
+        <!-- Band 2: Chart + Purchase Simulator -->
+        <div class="band-grid band-primary">
+          <article class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Last 7 days</h2>
+                <p>Personal net spend after split shares owed back to you.</p>
+              </div>
+              <div class="text-switch" role="group" aria-label="Chart view mode">
+                <button type="button" data-chart-mode="chart" aria-pressed="true">Chart</button>
+                <button type="button" data-chart-mode="table" aria-pressed="false">Table</button>
+              </div>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="legend-key essential"></i>Essential</span>
+              <span class="legend-item"><i class="legend-key flexible"></i>Flexible and treats</span>
+              <span class="legend-sum">7-day total <strong class="num" id="sevenDayTotal">₱0.00</strong></span>
+            </div>
+            <div id="chartView" class="chart-wrap"></div>
+            <div id="chartTableView" hidden></div>
+          </article>
+
+          <article class="sheet" id="simulatorCard">
+            <div class="sheet-head">
+              <div>
+                <h2>Test a purchase</h2>
+                <p>Check how a price shifts today's pace and your wallet before paying.</p>
+              </div>
+            </div>
+            <div class="sim-form">
+              <label class="field field-span-2">
+                <span>Item</span>
+                <input type="text" id="simTitle" placeholder="Wireless mouse or milk tea">
+              </label>
+              <label class="field">
+                <span>Price (₱)</span>
+                <input type="number" id="simAmount" class="money-field" min="0" step="0.01" placeholder="0.00">
+              </label>
+              <label class="field">
+                <span>Pay from</span>
+                <select id="simWallet"></select>
+              </label>
+            </div>
+            <div class="sim-presets" aria-label="Quick test prices">
+              <button type="button" class="text-preset" data-sim-price="95">₱95</button>
+              <button type="button" class="text-preset" data-sim-price="180">₱180</button>
+              <button type="button" class="text-preset" data-sim-price="390">₱390</button>
+              <button type="button" class="text-preset" data-sim-price="850">₱850</button>
+            </div>
+
+            <div class="verdict-box info" id="simVerdictBox" aria-live="polite">
+              <b id="simVerdictTitle">Enter a price to check its impact</b>
+              <span id="simVerdictDetail">Type an amount to see wallet balance and daily pace changes.</span>
+            </div>
+
+            <dl class="sim-readout">
+              <div>
+                <dt>Safe today after</dt>
+                <dd class="num" id="simSafeAfter">—</dd>
+              </div>
+              <div>
+                <dt>Next days' pace</dt>
+                <dd class="num" id="simPaceAfter">—</dd>
+              </div>
+              <div>
+                <dt>Wallet after</dt>
+                <dd class="num" id="simWalletAfter">—</dd>
+              </div>
+            </dl>
+
+            <div class="action-pair sim-btns">
+              <button type="button" class="btn btn-outline" id="simSkipBtn" disabled>Skip and keep ₱0.00</button>
+              <button type="button" class="btn btn-accent" id="simBuyBtn" disabled>Buy and log</button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Band 3: Reconciliation + Needs a look | Recent entries -->
+        <div class="band-grid band-secondary">
+          <div class="stack-col">
+            <article class="sheet">
+              <div class="sheet-head">
+                <div>
+                  <h2>How it adds up</h2>
+                  <p>Arithmetic from opening balances to today's pace.</p>
+                </div>
+                <div class="text-switch" role="group" aria-label="Arithmetic breakdown mode">
+                  <button type="button" data-math-mode="pace" aria-pressed="true">Pace</button>
+                  <button type="button" data-math-mode="wallets" aria-pressed="false">Wallets</button>
+                </div>
+              </div>
+              <div id="howItAddsUpBody"></div>
+            </article>
+
+            <article class="sheet">
+              <div class="sheet-head">
+                <div>
+                  <h2>Needs a look</h2>
+                  <p>Upcoming bills, open splits, and budget pressure.</p>
+                </div>
+                <span class="state-tag" id="attentionCount">0</span>
+              </div>
+              <div id="attentionList"></div>
+            </article>
+          </div>
+
+          <article class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Recent entries</h2>
+                <p>Latest six movements recorded across your accounts.</p>
+              </div>
+              <button type="button" class="inline-link" id="seeAllLedgerBtn">Open full ledger</button>
+            </div>
+            <div id="recentEntriesList"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW: LEDGER -->
+      <section id="view-ledger" class="view" hidden aria-label="Full ledger">
+        <div class="page-title-row">
+          <div>
+            <h1>Ledger</h1>
+            <p id="ledgerSubtitle">Search, filter, edit, or export every recorded movement.</p>
+          </div>
+          <div class="action-pair">
+            <button type="button" class="btn btn-outline btn-sm" id="ledgerCsvBtn">Export CSV</button>
+            <button type="button" class="btn btn-outline btn-sm" id="exportJsonBtn">Backup JSON</button>
+            <label class="btn btn-outline btn-sm file-btn">
+              <span>Import JSON</span>
+              <input type="file" id="importJsonInput" accept="application/json" hidden>
+            </label>
+          </div>
+        </div>
+
+        <div class="summary-rule-strip">
+          <div class="summary-cell">
+            <span>Personal net spend</span>
+            <strong class="stat-figure" id="ledgerStatNet">₱0.00</strong>
+          </div>
+          <div class="summary-cell">
+            <span>Gross paid out</span>
+            <strong class="stat-figure" id="ledgerStatGross">₱0.00</strong>
+          </div>
+          <div class="summary-cell">
+            <span>Top-ups recorded</span>
+            <strong class="stat-figure" id="ledgerStatTopups">₱0.00</strong>
+          </div>
+          <div class="summary-cell">
+            <span>Entries shown</span>
+            <strong class="stat-figure" id="ledgerStatCount">0</strong>
+          </div>
+        </div>
+
+        <article class="sheet">
+          <div class="filter-bar">
+            <label class="field filter-grow">
+              <span class="sr-only">Search ledger</span>
+              <input type="search" id="ledgerSearch" placeholder="Search description, category, or friend">
+            </label>
+            <div class="text-switch" role="group" aria-label="Filter by entry type">
+              <button type="button" data-ledger-kind="all" aria-pressed="true">All</button>
+              <button type="button" data-ledger-kind="expense" aria-pressed="false">Expenses</button>
+              <button type="button" data-ledger-kind="topup" aria-pressed="false">Top-ups</button>
+              <button type="button" data-ledger-kind="transfer" aria-pressed="false">Transfers</button>
+            </div>
+            <label class="field filter-fixed">
+              <span class="sr-only">Filter by wallet</span>
+              <select id="ledgerWalletFilter"></select>
+            </label>
+            <label class="field filter-fixed">
+              <span class="sr-only">Filter by category</span>
+              <select id="ledgerCategoryFilter">
+                <option value="all">All categories</option>
+                <option value="Food & drink">Food and drink</option>
+                <option value="Transport">Transport</option>
+                <option value="Bills & load">Bills and load</option>
+                <option value="School & work">School and work</option>
+                <option value="Essentials">Essentials</option>
+                <option value="Personal & treats">Personal and treats</option>
+                <option value="Allowance & income">Allowance and income</option>
+              </select>
+            </label>
+          </div>
+          <div id="ledgerTableWrap"></div>
+        </article>
+      </section>
+
+      <!-- VIEW: BUDGETS -->
+      <section id="view-budgets" class="view" hidden aria-label="Optional budgets and recurring bills">
+        <div class="page-title-row">
+          <div>
+            <h1>Budgets and bills</h1>
+            <p>Turn on any mix of current, daily, weekly, or monthly limits. Leave all off to track spend only.</p>
+          </div>
+          <div class="action-pair">
+            <button type="button" class="btn btn-outline btn-sm" id="clearAllCapsBtn">Clear all caps</button>
+            <button type="button" class="btn btn-accent btn-sm" id="saveBudgetsBtn">Save caps</button>
+          </div>
+        </div>
+
+        <article class="sheet">
+          <form id="budgetsForm" class="cap-grid"></form>
+          <div class="budget-foot">
+            <label class="check-row">
+              <input type="checkbox" id="reserveBillsToggle" checked>
+              <span>Hold back unpaid monthly bills from monthly and current budget pace</span>
+            </label>
+            <span class="inline-feedback" id="budgetSavedNote" aria-live="polite"></span>
+          </div>
+        </article>
+
+        <article class="sheet">
+          <div class="sheet-head">
+            <div>
+              <h2>Recurring bills and dues</h2>
+              <p>Mark a bill paid to record it once for this month and release its holdback.</p>
+            </div>
+          </div>
+          <div id="billsList"></div>
+          <form id="addBillForm" class="inline-divider-form">
+            <div class="form-grid bill-form-grid">
+              <label class="field">
+                <span>Bill name</span>
+                <input type="text" id="billTitle" placeholder="Boarding house rent" required>
+              </label>
+              <label class="field">
+                <span>Amount (₱)</span>
+                <input type="number" id="billAmount" class="money-field" min="0.01" step="0.01" placeholder="0.00" required>
+              </label>
+              <label class="field">
+                <span>Due day (1–31)</span>
+                <input type="number" id="billDueDay" class="money-field" min="1" max="31" value="15" required>
+              </label>
+              <label class="field">
+                <span>Wallet</span>
+                <select id="billWallet"></select>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-outline btn-sm">Add recurring bill</button>
+            </div>
+          </form>
+        </article>
+      </section>
+
+      <!-- VIEW: SPLITS -->
+      <section id="view-splits" class="view" hidden aria-label="Splits and skipped purchases">
+        <div class="page-title-row">
+          <div>
+            <h1>Splits and paused items</h1>
+            <p>Shared expenses waiting to be repaid and impulse buys you chose to skip.</p>
+          </div>
+        </div>
+
+        <div class="band-grid band-equal">
+          <article class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Owed back to you</h2>
+                <p>Your net spend already subtracts each friend's share.</p>
+              </div>
+              <div class="head-stat">
+                <span>Waiting</span>
+                <strong class="num" id="openSplitsTotal">₱0.00</strong>
+              </div>
+            </div>
+            <div id="splitsList"></div>
+          </article>
+
+          <article class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Skipped impulse buys</h2>
+                <p>Items paused in Test a purchase instead of paid.</p>
+              </div>
+              <div class="head-stat">
+                <span>Kept</span>
+                <strong class="num" id="pausedTotal">₱0.00</strong>
+              </div>
+            </div>
+            <div id="skippedList"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW: WALLETS -->
+      <section id="view-wallets" class="view" hidden aria-label="Manage wallets and data">
+        <div class="page-title-row">
+          <div>
+            <h1>Wallets</h1>
+            <p>Add or remove the accounts you use, update opening balances, or reopen initial setup.</p>
+          </div>
+          <div class="action-pair">
+            <button type="button" class="btn btn-outline btn-sm" id="reopenOnboardBtn">Reopen wallet setup</button>
+            <button type="button" class="btn btn-accent btn-sm" id="saveWalletsBtn">Save wallets</button>
+          </div>
+        </div>
+
+        <article class="sheet">
+          <div class="sheet-head">
+            <div>
+              <h2>Active accounts and opening balances</h2>
+              <p>Select catalog wallets or add custom accounts. Removing a wallet keeps historical entries intact.</p>
+            </div>
+          </div>
+          <div class="wallet-picker-grid" id="manageCatalogGrid"></div>
+          <form id="manageCustomWalletForm" class="custom-wallet-bar" autocomplete="off">
+            <label for="manageCustomWalletInput" class="sr-only">Add custom wallet</label>
+            <input id="manageCustomWalletInput" type="text" placeholder="Add a custom wallet (for example RCBC, Komo, Petty cash)">
+            <button type="submit" class="btn btn-outline btn-sm">Add wallet</button>
+          </form>
+
+          <div class="inline-divider-form">
+            <h3 class="sub-title">Opening balances for active wallets</h3>
+            <div class="starting-balances-grid" id="manageOpeningGrid"></div>
+          </div>
+        </article>
+
+        <article class="sheet">
+          <div class="sheet-head">
+            <div>
+              <h2>Dataset controls</h2>
+              <p id="datasetStatusCopy">Saved locally in SQLite (₱ PHP).</p>
+            </div>
+            <div class="action-pair">
+              <button type="button" class="btn btn-outline btn-sm" id="loadSampleBtn">Load sample week</button>
+              <button type="button" class="btn btn-outline btn-sm" id="startEmptyBtn">Start empty ledger</button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Mobile bottom tab bar -->
+    <nav class="bottom-tabs" aria-label="Mobile navigation">
+      <a href="#view-today" data-nav="today" aria-current="page">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Today</span>
+      </a>
+      <a href="#view-ledger" data-nav="ledger">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 4h12v16l-3-2-3 2-3-2-3 2V4z"></path>
+          <line x1="9" y1="9" x2="15" y2="9"></line>
+          <line x1="9" y1="13" x2="13" y2="13"></line>
+        </svg>
+        <span>Ledger</span>
+      </a>
+      <a href="#view-budgets" data-nav="budgets">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="19" x2="4" y2="5"></line>
+          <line x1="10" y1="19" x2="10" y2="11"></line>
+          <line x1="16" y1="19" x2="16" y2="8"></line>
+          <line x1="21" y1="19" x2="21" y2="14"></line>
+        </svg>
+        <span>Budgets</span>
+      </a>
+      <a href="#view-splits" data-nav="splits">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 17l5-5-5-5"></path>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+          <path d="M9 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"></path>
+        </svg>
+        <span>Splits</span>
+      </a>
+      <a href="#view-wallets" data-nav="wallets">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="13" rx="2"></rect>
+          <path d="M16 12h2"></path>
+        </svg>
+        <span>Wallets</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Edit entry modal (does not close on backdrop tap) -->
+  <div class="modal-overlay" id="editModal" hidden role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-sheet">
+      <div class="sheet-head">
+        <h2 id="editModalTitle">Edit entry</h2>
+        <button type="button" class="inline-link" id="closeEditBtn">Close</button>
+      </div>
+      <form id="editEntryForm" class="form-grid">
+        <input type="hidden" id="editId">
+        <input type="hidden" id="editKind">
+        <label class="field field-span-2">
+          <span>Description</span>
+          <input type="text" id="editTitle" required>
+        </label>
+        <label class="field">
+          <span>Amount (₱)</span>
+          <input type="number" id="editAmount" class="money-field" min="0.01" step="0.01" required>
+        </label>
+        <label class="field">
+          <span>Wallet</span>
+          <select id="editWallet"></select>
+        </label>
+        <label class="field" id="editToWalletField" hidden>
+          <span>To wallet</span>
+          <select id="editToWallet"></select>
+        </label>
+        <label class="field" id="editFeeField" hidden>
+          <span>Fee (₱)</span>
+          <input type="number" id="editFee" class="money-field" min="0" step="0.01">
+        </label>
+        <label class="field" id="editCategoryField">
+          <span>Category</span>
+          <select id="editCategory">
+            <option value="Food & drink">Food and drink</option>
+            <option value="Transport">Transport</option>
+            <option value="Bills & load">Bills and load</option>
+            <option value="School & work">School and work</option>
+            <option value="Essentials">Essentials</option>
+            <option value="Personal & treats">Personal and treats</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Date</span>
+          <input type="date" id="editDate" required>
+        </label>
+        <label class="field" id="editNecessityField">
+          <span>Spend type</span>
+          <select id="editNecessity">
+            <option value="essential">Essential</option>
+            <option value="flexible">Flexible / treat</option>
+          </select>
+        </label>
+        <label class="field" id="editSplitWithField">
+          <span>Split with</span>
+          <input type="text" id="editSplitWith" placeholder="Optional">
+        </label>
+        <label class="field" id="editSplitOwedField">
+          <span>Owed to you (₱)</span>
+          <input type="number" id="editSplitOwed" class="money-field" min="0" step="0.01">
+        </label>
+        <label class="field field-span-2">
+          <span>Note</span>
+          <input type="text" id="editNote" placeholder="Optional context">
+        </label>
+        <div class="action-pair field-span-2 modal-actions">
+          <button type="button" class="btn btn-outline" id="cancelEditBtn">Cancel</button>
+          <button type="submit" class="btn btn-accent">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast feedback with optional Undo -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText">Saved</span>
+    <button type="button" class="toast-undo" id="toastUndoBtn" hidden>Undo</button>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

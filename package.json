@@ -1,0 +1,15 @@
+{
+  "name": "bulsa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Adaptive personal expense and allowance tracker with optional current, daily, weekly, and monthly budget caps, pre-purchase impact simulation, multi-wallet accounting, recurring bills, and split tracking.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node --watch server/index.mjs",
+    "test": "node --test test/engine.test.mjs test/api.test.mjs"
+  }
+}
